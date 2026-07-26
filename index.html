@@ -171,7 +171,8 @@
   <button class="fbtn" onclick="setFilter('forsale',this)">🏷️ For Sale</button>
   <button class="fbtn" onclick="setFilter('sold',this)">💰 Sold</button>
   <span class="count" id="countLabel"></span>
-  <button class="fbtn" id="refreshBtn" onclick="refreshPrices()" style="margin-left:8px;border-color:#555;color:#aaa;" title="Fetch live prices from SneakerMarket">&#8635; Refresh Prices</button>
+  <input id="smApiKey" placeholder="SneakerMarket API key…" style="background:#1a1a1a;border:1px solid #333;color:#aaa;padding:9px 12px;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:12px;width:220px;margin-left:auto;outline:none;" />
+  <button class="fbtn" id="refreshBtn" onclick="refreshPrices()" style="border-color:#555;color:#aaa;" title="Fetch live prices from SneakerMarket">&#8635; Refresh Prices</button>
 </div>
 <div id="refreshStatus" style="display:none;padding:8px 48px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border);background:var(--surface);"></div>
 
@@ -745,13 +746,18 @@ filter();
 
 async function smSearch(name, colorway) {
   const q = encodeURIComponent(name + ' ' + colorway);
+  const key = document.getElementById('smApiKey').value.trim();
+  if (!key) return null;
   try {
-    const res = await fetch(`https://sneakermarket.app/api/catalog/search?q=${q}&limit=3`);
+    const res = await fetch(`https://sneakermarket.app/api/v1/search?q=${q}&limit=3`, {
+      headers: { 'x-api-key': key }
+    });
     if (!res.ok) { console.warn('HTTP error', res.status, 'for', name, colorway); return null; }
     const json = await res.json();
     console.log('Search result for', name, colorway, ':', JSON.stringify(json).slice(0, 200));
-    if (!json.items || !json.items.length) return null;
-    return json.items[0].bestPrice?.amount || null;
+    const items = json.results || json.items || [];
+    if (!items.length) return null;
+    return items[0].bestPrice?.amount || items[0].retailUsd || null;
   } catch(e) { return null; }
 }
 
