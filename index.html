@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sneaker Portfolio</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a; --surface: #141414; --surface2: #1c1c1c;
+    --border: #252525; --text: #f0f0f0; --muted: #777;
+    --green: #00e87a; --red: #ff4d4d; --accent: #00e87a;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; }
+
+  header {
+    padding: 28px 48px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0;
+    background: rgba(10,10,10,0.97); backdrop-filter: blur(16px); z-index: 100;
+  }
+  .logo { font-family:'Bebas Neue',sans-serif; font-size:32px; letter-spacing:3px; }
+  .logo span { color:var(--accent); }
+  .header-stats { display:flex; gap:36px; }
+  .hstat { text-align:right; }
+  .hstat-label { font-size:10px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); }
+  .hstat-val { font-size:18px; font-weight:600; margin-top:2px; }
+  .hstat-val.g { color:var(--green); }
+
+  .summary {
+    display:grid; grid-template-columns:repeat(6,1fr);
+    margin:28px 48px 0; border-radius:12px; overflow:hidden;
+    border:1px solid var(--border);
+  }
+  .scard {
+    background:var(--surface); padding:18px 20px; text-align:center;
+    border-right:1px solid var(--border);
+  }
+  .scard:last-child { border-right:none; }
+  .scard-label { font-size:10px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); margin-bottom:6px; }
+  .scard-val { font-family:'Bebas Neue',sans-serif; font-size:26px; letter-spacing:1px; }
+  .scard-val.g { color:var(--green); }
+
+  .toolbar {
+    padding:16px 48px; display:flex; gap:10px; align-items:center;
+    border-bottom:1px solid var(--border);
+  }
+  .search {
+    background:var(--surface); border:1px solid var(--border); color:var(--text);
+    padding:9px 14px; border-radius:8px; font-family:'DM Sans',sans-serif;
+    font-size:13px; width:260px; outline:none; transition:border-color 0.2s;
+  }
+  .search:focus { border-color:var(--accent); }
+  .fbtn {
+    background:var(--surface); border:1px solid var(--border); color:var(--muted);
+    padding:9px 15px; border-radius:8px; font-family:'DM Sans',sans-serif;
+    font-size:12px; font-weight:500; cursor:pointer; transition:all 0.15s;
+    text-transform:uppercase; letter-spacing:0.8px;
+  }
+  .fbtn:hover { border-color:var(--accent); color:var(--accent); }
+  .fbtn.active { border-color:var(--accent); color:var(--accent); background:rgba(0,232,122,0.07); }
+  .count { margin-left:auto; font-size:12px; color:var(--muted); }
+
+  .thead {
+    display:grid; grid-template-columns:72px 1fr 40px 130px 110px 100px 115px 150px;
+    padding:10px 48px; border-bottom:1px solid var(--border);
+    font-size:10px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); font-weight:500;
+  }
+
+  #list { padding:0 48px 60px; }
+
+  .row {
+    display:grid; grid-template-columns:72px 1fr 40px 130px 110px 100px 115px 150px;
+    align-items:center; padding:10px 0;
+    border-bottom:1px solid var(--border);
+    transition:background 0.1s;
+    animation: fadeIn 0.3s ease forwards;
+    opacity:0;
+  }
+  @keyframes fadeIn { to { opacity:1; } }
+  .row:hover { background:var(--surface2); margin:0 -48px; padding:10px 48px; }
+  .row:hover .info-name { color:var(--accent); }
+
+  .img-wrap {
+    width:60px; height:46px; border-radius:8px;
+    background:var(--surface2); overflow:hidden; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; position:relative;
+  }
+  .img-wrap img { width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity 0.4s; }
+  .img-wrap img.loaded { opacity:1; }
+  .spin {
+    width:16px; height:16px; border:2px solid var(--border);
+    border-top-color:var(--accent); border-radius:50%;
+    animation:spin 0.7s linear infinite; position:absolute;
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  .info { padding-right:16px; }
+  .info-name { font-size:13px; font-weight:600; line-height:1.3; }
+  .info-colorway { font-size:12px; color:var(--muted); margin-top:2px; }
+  .info-size { font-size:11px; color:var(--accent); margin-top:3px; font-weight:500; }
+
+  .col { font-size:13px; }
+  .col.muted { color:var(--muted); }
+  .col.dim { color:#3a3a3a; }
+
+  .gain { display:flex; flex-direction:column; gap:3px; align-items:flex-start; }
+  .gain-amt { font-size:13px; font-weight:600; }
+  .gain-pct {
+    font-size:10px; font-weight:700; padding:2px 7px; border-radius:20px;
+    letter-spacing:0.5px;
+  }
+  .g .gain-amt, .g .gain-pct { color:var(--green); }
+  .g .gain-pct { background:rgba(0,232,122,0.1); }
+  .r .gain-amt, .r .gain-pct { color:var(--red); }
+  .r .gain-pct { background:rgba(255,77,77,0.1); }
+  .n .gain-amt { color:#333; }
+
+  .sort-col {
+    cursor: pointer; user-select: none;
+    transition: color 0.15s;
+  }
+  .sort-col:hover { color: var(--text); }
+  .sort-col.active { color: var(--accent); }
+  .sort-arrow { font-size: 9px; margin-left: 2px; }
+
+  @media(max-width:900px) {
+    header { padding:16px 20px; }
+    .summary { margin:16px 20px 0; grid-template-columns:repeat(3,1fr); }
+    .scard:nth-child(4),.scard:nth-child(5),.scard:nth-child(6) { display:none; }
+    .toolbar { padding:12px 20px; }
+    .thead,.row { grid-template-columns:60px 1fr 90px 90px 120px; padding:8px 20px; }
+    .col.hide,.thead .hide { display:none; }
+    #list { padding:0 20px 40px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">YOUR <span>PORTFOLIO</span></div>
+  <div class="header-stats">
+    <div class="hstat"><div class="hstat-label">Pairs</div><div class="hstat-val" id="hPairs">171</div></div>
+    <div class="hstat"><div class="hstat-label">Invested</div><div class="hstat-val stat-invested">$41,844</div></div>
+    <div class="hstat"><div class="hstat-label">Market</div><div class="hstat-val stat-market">$22,459</div></div>
+    <div class="hstat"><div class="hstat-label">Return</div><div class="hstat-val r stat-gain">-$10,322</div></div>
+  </div>
+</header>
+
+
+  <div style="background:#1a1a1a;border:1px solid #252525;border-radius:8px;padding:10px 20px;margin:16px 48px 0;display:flex;align-items:center;gap:10px;font-size:12px;color:#777;">
+    <span style="color:#00e87a;font-size:16px;">📊</span>
+    <span>Market values sourced from <strong style="color:#f0f0f0;">SneakerMarket</strong> · Last refreshed <strong style="color:#f0f0f0;" class="refresh-banner-date">March 2026</strong>. Click ⟳ Refresh Prices to update.</span>
+  </div>
+<div class="summary">
+  <div class="scard"><div class="scard-label">Total Pairs</div><div class="scard-val" id="sPairs">171</div></div>
+  <div class="scard"><div class="scard-label">Total Invested</div><div class="scard-val stat-invested">$41,844</div></div>
+  <div class="scard"><div class="scard-label">Market Value</div><div class="scard-val stat-market">$22,459</div></div>
+  <div class="scard"><div class="scard-label">Sold Revenue</div><div class="scard-val g stat-sold">$13,195</div></div>
+  <div class="scard"><div class="scard-label">Gain / Loss</div><div class="scard-val r stat-gain">-$10,322</div></div>
+  <div class="scard"><div class="scard-label">Return</div><div class="scard-val r stat-return">-22%</div></div>
+</div>
+
+<div class="toolbar">
+  <input class="search" id="search" placeholder="Search name or colorway…" oninput="filter()">
+  <button class="fbtn active" onclick="setFilter('all',this)">All</button>
+  <button class="fbtn" onclick="setFilter('gains',this)">Gains</button>
+  <button class="fbtn" onclick="setFilter('losses',this)">Losses</button>
+  <button class="fbtn" onclick="setFilter('forsale',this)">🏷️ For Sale</button>
+  <button class="fbtn" onclick="setFilter('sold',this)">💰 Sold</button>
+  <span class="count" id="countLabel"></span>
+  <button class="fbtn" id="refreshBtn" onclick="refreshPrices()" style="margin-left:8px;border-color:#555;color:#aaa;" title="Fetch live prices from SneakerMarket">&#8635; Refresh Prices</button>
+</div>
+<div id="refreshStatus" style="display:none;padding:8px 48px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border);background:var(--surface);"></div>
+
+<div class="thead">
+  <div></div>
+  <div>Name</div>
+  <div style="text-align:center;" class="sort-col" onclick="sortBy('qty')">Qty <span class="sort-arrow" id="arr-qty"></span></div>
+  <div class="hide sort-col" onclick="sortBy('date')">Date <span class="sort-arrow" id="arr-date"></span></div>
+  <div class="hide sort-col" onclick="sortBy('paid')">Paid <span class="sort-arrow" id="arr-paid"></span></div>
+  <div class="sort-col" onclick="sortBy('market')">Your Ask <span class="sort-arrow" id="arr-market"></span></div>
+  <div>Market</div>
+  <div class="sort-col" onclick="sortBy('gain')">Gain / Loss <span class="sort-arrow" id="arr-gain"></span></div>
+</div>
+
+<div id="list"></div>
+
+<script>
+const CDN = "https://images.stockx.com/images/";
+const FALLBACK = "https://images.stockx.com/images/placeholder.jpg";
+
+const data = [
+  ["Nike Air Max 1","Padres City Connect (2026)","U.S. Men\'s Size: 12","07/25/2026",162,176,14,9,"nike-air-max-1-padres-city-connect-2026"],
+  ["Jordan 1 Retro Low OG","Banned","U.S. Men\'s Size: 12","07/25/2026",156,84,-72,-46,"air-jordan-1-retro-low-og-banned"],
+  ["Nike Air Max 95 SB","Cacao Wow","U.S. Men\'s Size: 12","07/25/2026",199,145,-54,-27,"nike-air-max-95-sb-cacao-wow"],
+  ["Jordan 3 Retro","Levi\'s Indigo","U.S. Men\'s Size: 12","07/25/2026",248,156,-92,-37,"air-jordan-3-retro-levis-indigo"],
+  ["Nike Air Max 1","Patta Waves Noise Aqua (with Bracelet)","U.S. Men\'s Size: 12","11/01/2021",172,350,190,119,"nike-air-max-1-patta-waves-noise-aqua-with-bracelet"],
+  ["Nike Kobe 5 Protro","Caitlin Clark Indiana Fever","U.S. Men\'s Size: 13","01/13/2026",205,297,107,56,"nike-kobe-5-protro-caitlin-clark-indiana-fever"],
+  ["Jordan 4 Retro SP","A Ma Maniére Dark Mocha","U.S. Men\'s Size: 12","12/31/2025",242,278,53,24,"air-jordan-4-retro-sp-a-ma-maniere-dark-mocha"],
+  ["Jordan 3 Retro SP","A Ma Maniére (Women\'s)","Us W Women\'s Size: 14W","06/16/2021",350,272,-53,-16,"air-jordan-3-retro-a-ma-maniere-w"],
+  ["Jordan 4 Retro","Black Cat (2025)","U.S. Men\'s Size: 12","12/07/2025",237,266,46,21,"air-jordan-4-retro-black-cat-2025"],
+  ["Jordan 1 Retro High OG SP","Fragment x Union LA Varsity Red Sport Royal","U.S. Men\'s Size: 12","02/26/2026",221,255,50,24,"air-jordan-1-retro-high-og-sp-fragment-x-union-la-varsity-red-sport-royal",2],
+      ["Jordan 12 Retro","Flu Game (2025)","U.S. Men\'s Size: 12","04/07/2025",226,241,31,15,"air-jordan-12-retro-flu-game-2025"],
+  ["Jordan 5 Retro OG","Black Metallic Reimagined","U.S. Men\'s Size: 12","02/24/2025",242,228,3,1,"air-jordan-5-retro-og-black-metallic-reimagined"],
+  ["Jordan 4 Retro","Bred Reimagined","U.S. Men\'s Size: 12","02/14/2025",242,228,-14,-6,"air-jordan-4-retro-bred-reimagined"],
+  ["Jordan 11 Retro","Cool Grey (2021)","U.S. Men\'s Size: 12","12/01/2021",242,225,0,0,"air-jordan-11-retro-cool-grey-2021"],
+  ["Jordan 9 Retro","Cool Grey (2025)","U.S. Men\'s Size: 12","03/21/2025",215,224,24,12,"air-jordan-9-retro-cool-grey-2025"],
+  ["Jordan 5 Retro","A Ma Maniére Dawn (Women\'s)","Us W Women\'s Size: 13.5W","11/01/2023",282,213,-49,-19,"air-jordan-5-retro-a-ma-maniere-dawn-womens"],
+  ["Jordan 5 Retro Low","Doernbecher Michael (2022)","U.S. Men\'s Size: 12","12/01/2022",215,210,10,5,"air-jordan-5-retro-low-doernbecher-2022"],
+  ["Jordan 4 Retro OG SP","Undefeated (2025)","U.S. Men\'s Size: 12","08/25/2025",242,210,-15,-7,"air-jordan-4-retro-og-sp-undefeated-2025"],
+  ["Jordan 5 Retro","DJ Khaled We The Best Crimson Bliss","U.S. Men\'s Size: 12","01/01/2023",242,210,-15,-7,"air-jordan-5-retro-dj-khaled-we-the-best-crimson-bliss"],
+  ["Jordan 5 Retro","DJ Khaled We The Best Crimson Bliss","U.S. Men\'s Size: 13","01/01/2023",242,210,-15,-7,"air-jordan-5-retro-dj-khaled-we-the-best-crimson-bliss"],
+  ["Jordan 4 Retro Golf","Military Blue","U.S. Men\'s Size: 12","09/01/2021",237,200,-20,-9,"air-jordan-4-retro-golf-military-blue"],
+  ["Jordan 12 Retro","Playoffs (2022)","U.S. Men\'s Size: 12","03/01/2022",226,200,-10,-5,"air-jordan-12-retro-playoffs-2022"],
+  ["Jordan 4 Retro Golf","Bred","U.S. Men\'s Size: 12","03/01/2022",237,195,-25,-11,"air-jordan-4-retro-golf-bred"],
+  ["Jordan 4 Retro","White Cement (2025)","U.S. Men\'s Size: 12","05/31/2025",242,195,-30,-13,"air-jordan-4-retro-white-cement-2025"],
+  ["Jordan 6 Retro","A Ma Maniére Smokey Mauve","U.S. Men\'s Size: 12","12/16/2025",242,193,-32,-14,"air-jordan-6-retro-a-ma-maniere-smokey-mauve"],
+  ["Nike SB Dunk Low","Verdy Visty","U.S. Men\'s Size: 12","09/28/2024",145,190,55,41,"nike-sb-dunk-low-verdy-visty"],
+  ["Nike Kobe 8 Protro","Year of the Horse (2026)","U.S. Men\'s Size: 12","02/08/2026",205,190,0,0,"nike-kobe-8-protro-year-of-the-horse-2026"],
+  ["Nike Air Max 95 OG","Levis Light Orewood Brown","U.S. Men\'s Size: 12","07/18/2025",210,190,-5,-3,"nike-air-max-95-og-levis-light-orewood-brown"],
+  ["Jordan 1 Retro Low OG","Nigel Sylvester Better With Time","U.S. Men\'s Size: 12","08/25/2025",162,185,35,23,"air-jordan-1-retro-low-og-nigel-sylvester-better-with-time"],
+  ["Jordan 12 Retro SP","A Ma Maniére White (Women\'s)","Us W Women\'s Size: 14W","03/01/2023",242,185,-40,-18,"air-jordan-12-retro-sp-a-ma-maniere-white-womens"],
+  ["Jordan 4 Retro SP","A Ma Maniére Violet Ore","U.S. Men\'s Size: 12","11/01/2022",242,183,-42,-19,"air-jordan-4-retro-a-ma-maniere-violet-ore"],
+  ["Jordan 4 Retro OG SP","A Ma Maniére While You Were Sleeping (Women\'s)","Us W Women\'s Size: 13.5W","10/02/2024",242,182,-43,-19,"air-jordan-4-retro-og-sp-a-ma-maniere-while-you-were-sleeping-womens",2],
+  ["Jordan 12 Retro SP","A Ma Maniére Black (Women\'s)","Us W Women\'s Size: 14W","03/01/2023",242,181,-44,-20,"air-jordan-12-retro-sp-a-ma-maniere-black-womens"],
+      ["Jordan 3 Retro","Levis Black","U.S. Men\'s Size: 12","02/26/2026",215,180,-20,-10,"air-jordan-3-retro-levis-black"],
+  ["Jordan 2 Retro Low SP","Off-White Black Blue","U.S. Men\'s Size: 12","11/28/2021",646,421,-225,-35,"air-jordan-2-retro-low-sp-off-white-black-blue"],
+  ["Jordan 5 Retro","A Ma Maniére Dusk","U.S. Men\'s Size: 12","01/01/2024",242,175,-50,-22,"air-jordan-5-retro-sp-a-ma-maniere-black"],
+  ["Jordan 8 Retro","Playoffs (2023)","U.S. Men\'s Size: 12","09/30/2023",226,175,-35,-17,"air-jordan-8-retro-playoffs-2023"],
+    ["Jordan 4 Retro","Military Black","U.S. Men\'s Size: 11.5","07/01/2022",226,170,-40,-19,"air-jordan-4-retro-military-black"],
+  ["Jordan 4 Retro","Military Black","U.S. Men\'s Size: 12","05/01/2022",226,170,-40,-19,"air-jordan-4-retro-military-black"],
+    ["Jordan 4 Retro Golf","White Cement","U.S. Men\'s Size: 12","03/04/2021",237,170,-50,-23,"air-jordan-4-retro-golf-white-cement"],
+  ["Jordan 1 Retro High Golf","Eastside Golf 1961","U.S. Men\'s Size: 12","09/08/2023",215,170,-30,-15,"air-jordan-1-high-golf-eastside-golf-1961"],
+  ["Jordan 3 Retro","Fire Red (2022)","U.S. Men\'s Size: 12","09/01/2022",226,170,-40,-19,"air-jordan-3-retro-fire-red-2022"],
+  ["Jordan 1 Retro High OG","Chicago Lost and Found (GS)","U.S. Grade School Sizes: 7Y","11/01/2022",151,165,25,18,"air-jordan-1-retro-high-og-chicago-reimagined-lost-and-found-gs"],
+  ["Jordan 1 Retro Low OG","Mocha","U.S. Men\'s Size: 12","09/28/2024",151,165,25,18,"air-jordan-1-retro-low-og-mocha"],
+  ["Nike LD Waffle","sacai Undercover Black Bright Citron","U.S. Men\'s Size: 12","10/29/2021",183,165,-5,-3,"nike-ld-waffle-sacai-undercover-black-bright-citron"],
+  ["Jordan 13 Retro","Playoffs (2023)","U.S. Men\'s Size: 12","02/01/2023",226,165,-45,-21,"air-jordan-13-retro-playoffs-2023"],
+  ["Jordan 9 Retro","Olive (2024)","U.S. Men\'s Size: 12","11/14/2024",226,165,-45,-21,"air-jordan-9-retro-olive-2024"],
+    ["Nike Kobe 8 Protro","What The (2025)","U.S. Men\'s Size: 12","05/31/2025",194,162,-18,-10,"nike-kobe-8-protro-what-the-2025"],
+  ["Jordan 12 Retro Low Golf","Driftwood","U.S. Men\'s Size: 12","06/01/2022",237,160,-60,-27,"air-jordan-12-retro-low-golf-driftwood"],
+  ["Jordan 12 Retro Low Golf","Taxi","U.S. Men\'s Size: 12","03/01/2022",237,160,-60,-27,"air-jordan-12-retro-low-golf-taxi"],
+  ["Nike Air Max 1 \'86 OG Golf","Big Bubble Sport Red","U.S. Men\'s Size: 12","04/01/2023",151,160,20,14,"nike-air-max-1-86-og-golf-big-bubble-sport-red"],
+  ["Jordan 3 Retro OG","Black Cement (2024)","U.S. Men\'s Size: 12","11/29/2024",226,159,-51,-24,"air-jordan-3-retro-og-black-cement-2024"],
+  ["Jordan 1 Retro High OG","True Blue","U.S. Men\'s Size: 12","04/01/2023",194,155,-25,-14,"air-jordan-1-high-og-true-blue"],
+  ["Jordan 1 Retro AJKO Low SP","Union White Canvas","U.S. Men\'s Size: 12","02/01/2023",162,155,5,3,"air-jordan-1-retro-ajko-low-sp-union-white-canvas"],
+    ["Nike SB Dunk Low Pro","J-Pack Chicago","U.S. Men\'s Size: 12","05/01/2024",195,155,-40,-21,"nike-sb-dunk-low-j-pack-chicago"],
+    ["Jordan 11 Retro","DMP Gratitude (2023)","U.S. Men\'s Size: 12","12/01/2023",266,155,-92,-37,"air-jordan-11-retro-dmp-gratitude-2023"],
+  ["NikeCraft General Purpose Shoe","Tom Sachs","Us W Unisex\'s Size: 13.5W / 12M","12/01/2022",119,155,45,41,"nikelab-general-purpose-shoe-tom-sachs"],
+  ["Jordan 1 Retro High OG SP","Union LA Chicago Shadow","U.S. Men\'s Size: 12","03/09/2025",242,151,-74,-33,"air-jordan-1-retro-high-og-sp-union-la-chicago-shadow",2],
+  ["Jordan 5 Retro","Fire Red Silver Tongue (2020)","U.S. Men\'s Size: 12","10/01/2020",215,150,-50,-25,"air-jordan-5-retro-fire-red-silver-tongue-2020"],
+  ["Jordan 6 Retro Low Golf","White Khaki","U.S. Men\'s Size: 12","07/28/2023",226,150,-60,-29,"air-jordan-6-retro-low-golf-white-khaki"],
+  ["Jordan 1 Retro High OG","A Ma Maniére","U.S. Men\'s Size: 12","08/01/2022",215,148,-52,-26,"air-jordan-1-high-og-a-ma-maniere"],
+  ["Jordan 4 Retro","Military Blue (2024)","U.S. Men\'s Size: 12","05/01/2024",232,148,-67,-31,"air-jordan-4-retro-military-blue-2024"],
+  ["Jordan 3 Retro OG SP","A Ma Maniére While You Were Sleeping (Women\'s)","Us W Women\'s Size: 13.5W","09/10/2024",242,148,-77,-34,"air-jordan-3-retro-og-sp-a-ma-maniere-black-violet-ore-womens"],
+  ["Jordan 1 Retro Low \'85","Neutral Grey","U.S. Men\'s Size: 12","11/01/2023",198,147,-37,-20,"air-jordan-1-retro-low-85-neutral-grey"],
+  ["Jordan 3 Retro","Seoul 2.0","U.S. Men\'s Size: 12","08/13/2025",215,146,-54,-27,"air-jordan-3-retro-seoul-20"],
+  ["Jordan 5 Retro Low Golf","Fire Red (Silver Tongue)","U.S. Men\'s Size: 12","09/01/2020",237,145,-75,-34,"air-jordan-5-retro-low-golf-fire-red-silver-tongue"],
+  ["Jordan 1 Retro Low Golf","Chicago","U.S. Men\'s Size: 12","04/01/2022",151,145,5,4,"air-jordan-1-low-golf-chicago",2],
+  ["Nike SB Dunk Low","HUF New York City","U.S. Men\'s Size: 12","11/01/2022",140,145,15,12,"nike-sb-dunk-low-huf-new-york-city"],
+  ["NikeCraft General Purpose Shoe","Tom Sachs Field Brown","Us W Unisex\'s Size: 13.5W / 12M","02/01/2023",119,145,35,32,"nikelab-general-purpose-shoe-tom-sachs-field-brown"],
+  ["Jordan 6 Retro Low Golf","White Infrared","U.S. Men\'s Size: 12","02/01/2023",237,140,-80,-36,"air-jordan-6-retro-low-golf-white-infrared"],
+    ["Nike Dunk Low SP","Undefeated Canteen Dunk vs AF1 Pack","U.S. Men\'s Size: 12","06/18/2021",129,140,20,17,"nike-dunk-low-sp-undefeated-canteen-dunk-vs-af1-pack"],
+  ["Jordan 1 Retro High OG","UNC Toe","U.S. Men\'s Size: 12","07/22/2023",194,140,-40,-22,"air-jordan-1-high-og-unc-toe"],
+  ["Jordan 3 Retro","White Cement Reimagined","U.S. Men\'s Size: 12","05/01/2023",226,139,-71,-34,"air-jordan-3-retro-white-cement-reimagined"],
+  ["Nike Dunk Low","Undefeated 5 On It Dunk vs AF1","U.S. Men\'s Size: 12","08/06/2021",129,135,15,12,"nike-dunk-low-undefeated-5-on-it-dunk-vs-af1"],
+  ["Nike Kobe 8 Protro","Lakers Home","U.S. Men\'s Size: 12","10/20/2024",205,134,-56,-29,"nike-kobe-8-protro-lakers-home"],
+  ["Nike Kobe 8 Protro","Lakers Away","U.S. Men\'s Size: 12","10/13/2024",205,134,-56,-29,"nike-kobe-8-protro-lakers-away"],
+  ["Nike Air Max 95 SB","Eric Koston Obsidian Speed Yellow","U.S. Men\'s Size: 12","11/15/2025",205,130,-60,-32,"nike-air-max-95-sb-eric-koston-obsidian-speed-yellow"],
+  ["Nike SB Dunk High","Run The Jewels","U.S. Men\'s Size: 12","04/20/2023",151,130,-10,-7,"nike-sb-dunk-high-qs-run-the-jewels-active-pink"],
+  ["Jordan 1 Retro High OG","Washed Black","U.S. Men\'s Size: 12","06/01/2023",194,130,-50,-28,"air-jordan-1-high-og-washed-black"],
+  ["Jordan 1 Retro Low Golf","Shattered Backboard","U.S. Men\'s Size: 12","10/22/2024",140,130,0,0,"air-jordan-1-low-golf-shattered-backboard"],
+  ["Jordan 1 Retro High OG","Black Toe Reimagined","U.S. Men\'s Size: 12","02/24/2025",194,128,-52,-29,"air-jordan-1-high-og-black-toe-reimagined"],
+  ["Nike Kobe 9 Elite Low EM Protro","White Court Purple","U.S. Men\'s Size: 12","08/04/2025",205,126,-64,-34,"nike-kobe-9-elite-low-em-protro-white-court-purple"],
+    ["Nike Air Force 1 Mid","Off-White Pine Green","U.S. Men\'s Size: 12","04/28/2023",221,125,-80,-39,"nike-air-force-1-mid-off-white-pine-green"],
+  ["Nike Air Max 1 PRM","Duck Honey Dew","U.S. Men\'s Size: 12","01/01/2023",172,125,-35,-22,"nike-air-max-1-prm-duck-honey-dew"],
+  ["Jordan 9 Retro Low Golf","Cool Grey","U.S. Men\'s Size: 12","03/01/2024",248,125,-105,-46,"air-jordan-9-retro-low-golf-cool-grey"],
+  ["Jordan 1 Retro High Golf","Black White","U.S. Men\'s Size: 12","01/01/2023",194,125,-55,-31,"air-jordan-1-high-golf-black-white"],
+  ["Nike SB Dunk High","Sail Bright Crimson","U.S. Men\'s Size: 12","05/09/2021",242,125,-117,-48,"nike-sb-dunk-high-sail-bright-crimson"],
+  ["Jordan 1 Low OG","Obsidian UNC","U.S. Men\'s Size: 12","04/07/2025",151,124,-16,-11,"air-jordan-1-low-og-obsidian-unc"],
+    ["Jordan 1 Retro Low OG","Chicago (2025)","U.S. Men\'s Size: 12","11/20/2025",155,121,-23,-16,"air-jordan-1-retro-low-og-chicago-2025",3],
+  ["Nike SB Dunk Low Pro","Black Gum","U.S. Men\'s Size: 12","06/01/2024",119,120,10,9,"nike-dunk-low-pro-sb-black-gum"],
+  ["Jordan 1 Retro Low OG","Howard University","U.S. Men\'s Size: 12","10/20/2024",156,120,-25,-17,"air-jordan-1-retro-low-og-howard-university"],
+  ["Nike Zoom Cortez SP","sacai White University Red Blue","U.S. Men\'s Size: 12","08/31/2022",194,120,-60,-33,"nike-zoom-cortez-sp-sacai-white-university-red-blue"],
+  ["Jordan 1 Retro Low OG","Year of the Dragon (2024)","U.S. Men\'s Size: 12","02/01/2024",172,120,-40,-25,"air-jordan-1-retro-low-og-year-of-the-dragon-2024"],
+  ["Jordan 1 Retro High OG","Lucky Green","U.S. Men\'s Size: 12","04/01/2023",194,120,-60,-33,"air-jordan-1-high-og-lucky-green"],
+  ["Nike SB Dunk Low Pro PRM","90s Backpack","U.S. Men\'s Size: 12","05/09/2023",119,120,10,9,"nike-sb-dunk-low-pro-prm-90s-backpack"],
+  ["Jordan 1 Retro Low OG","Zion Williamson Voodoo Alternate","U.S. Men\'s Size: 12","11/02/2025",151,119,-21,-15,"air-jordan-1-retro-low-og-zion-williamson-voodoo-alternate"],
+  ["Jordan 1 Retro High OG","Shattered Backboard (2025)","U.S. Men\'s Size: 12","07/17/2025",194,119,-61,-34,"air-jordan-1-high-og-shattered-backboard-2025"],
+  ["Jordan 1 Retro High \'85 OG","Metallic Burgundy","U.S. Men\'s Size: 12","11/15/2025",215,119,-81,-40,"air-jordan-1-high-85-og-metallic-burgundy"],
+  ["Jordan 1 Retro Low","Medium Olive Summit White Sail Black","U.S. Men\'s Size: 12","02/08/2026",151,117,-23,-16,"air-jordan-1-low-medium-olive"],
+  ["Jordan 1 Retro Low Golf","Court Purple","U.S. Men\'s Size: 11.5","11/24/2022",140,115,-15,-12,"air-jordan-1-low-golf-court-purple"],
+  ["Jordan 1 Low OG","Rookie of the Year","U.S. Men\'s Size: 12","04/27/2025",151,115,-25,-18,"air-jordan-1-low-og-rookie-of-the-year"],
+  ["Jordan 1 Retro High OG","Taxi","U.S. Men\'s Size: 12","09/01/2022",183,115,-55,-32,"air-jordan-1-high-og-taxi"],
+  ["Nike Air Max 97","Stadium Grey","U.S. Men\'s Size: 12","01/01/2022",183,110,-60,-35,"nike-air-max-97-stadium-grey"],
+  ["Nike Dunk High","Notre Light Orewood Brown","U.S. Men\'s Size: 12","01/21/2021",232,110,-122,-53,"nike-dunk-high-notre-light-orewood-brown"],
+  ["Nike SB Dunk Low","City of Love Light Bone","U.S. Men\'s Size: 12","03/01/2024",135,110,-15,-12,"nike-sb-dunk-low-city-of-love-light-bone"],
+  ["Jordan 1 Retro High OG","Gorge Green","U.S. Men\'s Size: 12","04/01/2023",194,110,-70,-39,"air-jordan-1-high-og-gorge-green"],
+    ["Jordan 1 Low OG","Bleached Coral","U.S. Men\'s Size: 12","07/01/2022",140,110,-20,-15,"air-jordan-1-low-og-bleached-coral"],
+  ["Jordan 1 Retro High OG SP","Union LA Bephies Beauty Supply Summer of 96","U.S. Men\'s Size: 12","10/01/2023",215,109,-91,-46,"air-jordan-1-retro-high-og-sp-union-bephies-beauty-supply-woven-sail"],
+  ["Jordan 1 Retro Low Golf","UNC","U.S. Men\'s Size: 11.5","05/09/2025",151,105,-35,-25,"air-jordan-1-low-golf-unc"],
+  ["Jordan 1 Retro Low Golf","Copa","U.S. Men\'s Size: 11.5","08/01/2022",140,105,-25,-19,"air-jordan-1-low-golf-copa"],
+  ["Jordan 1 Retro High OG","Stealth","U.S. Men\'s Size: 12","08/30/2022",194,105,-75,-42,"air-jordan-1-high-og-stealth"],
+  ["Jordan 1 Retro Low Golf","Wolf Grey","U.S. Men\'s Size: 12","02/01/2022",151,105,-35,-25,"air-jordan-1-low-golf-wolf-grey"],
+  ["Jordan 1 Retro Low Golf","Shadow","U.S. Men\'s Size: 12","02/01/2022",151,105,-35,-25,"air-jordan-1-low-golf-shadow"],
+    ["Jordan 1 Retro High","Pollen","U.S. Men\'s Size: 12","08/14/2021",183,100,-70,-41,"air-jordan-1-high-pollen"],
+    ["Jordan 2 Retro SP","Union Rattan","U.S. Men\'s Size: 10.5","05/01/2022",242,108,-134,-55,"air-jordan-2-retro-union-rattan"],
+  ["Jordan 1 Retro High OG","Bordeaux","U.S. Men\'s Size: 12","11/20/2021",183,95,-75,-44,"air-jordan-1-high-og-bordeaux"],
+  ["Jordan 1 Retro High OG","UNC Reimagined","U.S. Men\'s Size: 12","05/25/2025",194,95,-85,-47,"air-jordan-1-high-og-unc-reimagined"],
+  ["Jordan 1 Retro Low Golf","Triple White","U.S. Men\'s Size: 12","02/01/2022",151,90,-50,-36,"air-jordan-1-low-golf-triple-white"],
+      ["Jordan 1 Retro High OG","Dark Marina Blue","U.S. Men\'s Size: 12","02/16/2022",183,89,-81,-48,"air-jordan-1-high-og-dark-marina-blue"],
+  ["Nike Dunk Low EMB","NBA 75th Anniversary Chicago","U.S. Men\'s Size: 12","03/16/2022",206,85,-121,-59,"nike-dunk-low-emb-nba-75th-anniversary-chicago"],
+  ["Nike SB Dunk Low","Orange Emerald Rise","U.S. Men\'s Size: 12","08/25/2023",119,85,-25,-23,"nike-sb-dunk-low-orange-emerald-rise"],
+  ["Nike SB Dunk Low","City of Cinema","U.S. Men\'s Size: 12","10/20/2024",140,85,-45,-35,"nike-sb-dunk-low-city-of-cinema"],
+    ["Nike SB Dunk Low","Burnt Sunrise","U.S. Men\'s Size: 12","09/10/2024",124,85,-30,-26,"nike-sb-dunk-low-burnt-sunrise"],
+  ["Nike Air Max III PRM","Archetype Bright Crimson","U.S. Men\'s Size: 12","12/01/2020",172,85,-75,-47,"nike-air-max-iii-prm-archetype-bright-crimson"],
+  ["Jordan 2/3","White Varsity Red","U.S. Men\'s Size: 12","05/01/2024",172,85,-75,-47,"air-jordan-2-3-white-varsity-red"],
+  ["Jordan 1 Retro High OG","Artisanal Team Red","U.S. Men\'s Size: 12","05/01/2024",194,85,-95,-53,"air-jordan-1-high-og-artisanal-team-red"],
+  ["Jordan 2 Retro OG","Chicago (2022)","U.S. Men\'s Size: 12","01/01/2023",215,84,-116,-58,"air-jordan-2-retro-og-chicago-2022"],
+  ["Nike Dunk Low","Vintage Panda (Women\'s)","Us W Women\'s Size: 13.5W","10/01/2023",135,82,-43,-34,"nike-dunk-low-vintage-panda-womens"],
+  ["Nike Jordan Air Ship PE SP","Every Game Diffused Blue","U.S. Men\'s Size: 12","07/01/2023",151,80,-60,-43,"nike-jordan-air-ship-pe-sp-every-game-diffused-blue"],
+  ["Jordan 2 Retro Low","Shelflife","U.S. Men\'s Size: 12","10/01/2022",215,80,-120,-60,"air-jordan-2-retro-low-shelflife"],
+  ["Nike Jordan Air Ship PE SP","Every Game Dune Red","U.S. Men\'s Size: 12","07/01/2023",162,80,-70,-47,"nike-jordan-air-ship-pe-sp-every-game-dune-red"],
+  ["Nike SB Dunk Low","Electric Pack Olympic Safari","U.S. Men\'s Size: 12","09/14/2024",135,80,-45,-36,"nike-sb-dunk-low-electric-pack-olympic-safari"],
+  ["Nike SB Dunk High","Sweet Tooth Candy Corn","U.S. Men\'s Size: 12","10/18/2023",135,80,-45,-36,"nike-sb-dunk-high-sweet-tooth-candy-corn"],
+  ["Jordan 1 Retro High OG","Heritage","U.S. Men\'s Size: 12","05/01/2022",183,80,-90,-53,"air-jordan-1-high-og-heritage"],
+  ["Jordan 1 Retro High OG","Craft Vibrations Of Naija","U.S. Men\'s Size: 12","06/01/2023",172,80,-80,-47,"air-jordan-1-high-og-craft-vibrations-of-naija",3],
+  ["adidas NMD S1","Core Black","U.S. Men\'s Size: 12","06/01/2023",194,75,-105,-58,"adidas-nmd-s1-core-black"],
+  ["Nike Jordan Air Ship PE SP","Diffused Blue","U.S. Men\'s Size: 12","01/01/2024",151,75,-65,-46,"nike-jordan-air-ship-pe-sp-diffused-blue"],
+  ["Nike Jordan Air Ship PE SP","A Ma Maniére White Black","U.S. Men\'s Size: 12","08/03/2023",151,74,-66,-47,"nike-jordan-air-ship-pe-sp-a-ma-maniere-white-black"],
+  ["adidas Fear of God Athletics I Basketball","Carbon","U.S. Men\'s Size: 12.5","03/01/2024",269,70,-180,-72,"adidas-fear-of-god-athletics-i-basketball-carbon"],
+  ["Nike Mac Attack QS SP","Light Smoke Grey","U.S. Men\'s Size: 12","01/01/2024",129,70,-50,-42,"nike-mac-attack-qs-sp-light-smoke-grey"],
+  ["Jordan 1 Retro High","White Black Volt University Gold","U.S. Men\'s Size: 12","12/01/2023",221,70,-151,-68,"air-jordan-1-high-white-black-volt-university-gold"],
+  ["Jordan 1 Retro Low OG","University Red","U.S. Men\'s Size: 12","10/01/2023",151,65,-75,-54,"air-jordan-1-retro-low-og-university-red"],
+  ["Jordan 2 Retro SP","Union Grey Fog","U.S. Men\'s Size: 12.5","07/01/2022",242,62,-163,-72,"air-jordan-2-retro-sp-union-grey-fog"],
+  ["New Balance 57/40","Refined Future Protection Pack","U.S. Men\'s Size: 12","12/01/2021",129,60,-60,-50,"new-balance-5740-refined-future-protection-pack"],
+  ["Nike Jordan Air Ship PE SP","Tech Grey","U.S. Men\'s Size: 12","06/01/2023",151,60,-80,-57,"nike-jordan-air-ship-pe-sp-tech-grey"],
+  ["Nike Mac Attack SP","Social Status Silver Linings","U.S. Men\'s Size: 12","07/01/2023",151,55,-85,-61,"nike-mac-attack-sp-social-status-silver-linings"],
+    ["Jordan 1 Retro AJKO Low","Bred","U.S. Men\'s Size: 12","08/01/2023",129,55,-65,-54,"air-jordan-1-retro-ajko-low-bred"],
+  ["New Balance 550","White Red","U.S. Men\'s Size: 12","04/01/2021",119,50,-60,-55,"new-balance-550-white-red"],
+  // FOR SALE — format: [name, colorway, size, date, paid, lowestAsk, gain, pct, slug, false, null, true]
+  ["Jordan 9 Retro Low Golf","White Black True Red","U.S. Men\'s Size: 12","07/25/2026",221,140,-81,-37,"air-jordan-9-retro-low-golf-white-black-true-red",false,null,true,400],
+  ["Jordan 4 Retro SE","Paris Olympics Wet Cement","U.S. Men\'s Size: 12","07/27/2024",242,308,66,27,"air-jordan-4-retro-se-paris",false,null,true,400],
+  ["Nike SB Blazer Mid QS","Supreme Black","U.S. Men\'s Size: 12","11/01/2022",140,60,-80,-57,"nike-sb-blazer-mid-qs-supreme-black",false,null,true,187],
+  ["Nike Kobe 6 Protro","Total Orange","U.S. Men\'s Size: 12","07/23/2025",205,306,101,49,"nike-kobe-6-protro-wnba",false,null,true,300],
+  ["Nike Dunk Low SP","Undefeated 5 On It Black","U.S. Men\'s Size: 12","09/08/2021",129,294,165,128,"nike-dunk-low-sp-undefeated-5-on-it-black",false,null,true,300],
+  ["Jordan 4 Retro","Oxidized Green","U.S. Men\'s Size: 12","06/15/2024",232,228,-4,-2,"air-jordan-4-retro-oxidized-green",false,null,true,400],
+  ["Jordan 1 Retro High OG","Varsity Red (Women\'s)","Us W Women\'s Size: 13.5W","07/20/2022",250,250,98,152,"air-jordan-1-high-og-varsity-red-womens",false,null,true,230],
+  ["New Balance 993","Joe Freshgoods Performance Art Arctic Blue","U.S. Men\'s Size: 12","01/01/2024",237,null,180,120,"new-balance-993-joe-freshgoods-performance-art-arctic-blue",false,null,true,261],
+  ["Nike Air Trainer 1 SP","Travis Scott Grey Haze","U.S. Men\'s Size: 12","01/01/2024",169,null,90,135,"nike-air-trainer-1-sp-travis-scott-grey-haze",false,null,true,225],
+  ["Nike SB Dunk Low","Court Purple","U.S. Men\'s Size: 11.5","01/01/2022",140,null,81,69,"nike-sb-dunk-low-court-purple",false,null,true,150],
+  ["New Balance 550","Aime Leon Dore Grey Suede","U.S. Men\'s Size: 12","01/01/2022",130,129,42,115,"new-balance-550-aime-leon-dore-grey-suede",false,null,true,157],
+  ["Nike Mac Attack SP","Social Status Split Vision","U.S. Men\'s Size: 12","10/27/2023",95,25,-70,-74,"nike-mac-attack-sp-social-status-split-vision",false,null,true,250],
+  ["Nike Air Max 1 PRM","Duck Pecan Yellow Ochre","U.S. Men\'s Size: 12","01/01/2023",160,159,145,55,"nike-air-max-1-prm-duck-pecan-yellow-ochre",false,null,true,200],
+  ["New Balance 992","Concepts Low Hanging Fruit","U.S. Men\'s Size: 12","01/01/2023",180,112,24,251,"new-balance-992-concepts-low-hanging-fruit",false,null,true,275],
+  ["Nike Cortez SP","Union Off Noir","U.S. Men\'s Size: 12","01/01/2023",105,104,-1,-1,"nike-cortez-sp-union-off-noir",false,null,true,100],
+  ["Nike Cortez","Union Light Smoke","U.S. Men\'s Size: 12","08/01/2022",100,42,22,78,"nike-cortez-union-light-smoke",false,null,true,100],
+  ["Nike Air Max 1 \'86 OG Golf NRG","Big Bubble Always Fresh","U.S. Men\'s Size: 12","12/01/2023",249,185,110,140,"nike-air-max-1-86-og-golf-nrg-big-bubble-always-fresh",false,null,true,250],
+  ["New Balance 2002R","Kith Pistachio","U.S. Men\'s Size: 12","01/01/2023",300,189,69,231,"new-balance-2002r-kith-pistachio",false,null,true,300],
+  ["Jordan 1 Retro Low Golf","Noble Green","U.S. Men\'s Size: 11.5","01/01/2023",151,null,162,338,"air-jordan-1-low-golf-noble-green",false,null,true,500],
+  ["adidas Yeezy Boost 700","Analog","U.S. Men\'s Size: 12.5","08/01/2022",210,209,134,191,"adidas-yeezy-boost-700-analog",false,null,true,325],
+  // SOLD — format: [name, colorway, size, date, salePrice, payout, null, null, slug, true, msrp]
+  ["Nike Kobe 8 Protro Wolf Grey","Wolf Grey","12","2026-02-12",250,217,null,null,"nike-kobe-8-protro-wolf-grey",true,205],
+  ["Nike SB Dunk Low Pro White Gum","White Gum","12","2026-01-24",161,138,null,null,"nike-sb-dunk-low-pro-white-gum",true,119],
+  ["New Balance 990v2 Salehe Bembury Sand Be The Time","Salehe Bembury Sand Be The Time","12","2026-01-24",248,215,null,null,"new-balance-990v2-salehe-bembury-sand-be-the-time",true,199],
+  ["Jordan 3 Retro Desert Elephant","Desert Elephant","12","2026-01-24",200,173,null,null,"air-jordan-3-retro-desert-elephant",true,215],
+  ["Nike Dunk High PRM Dark Russet","Dark Russet","12","2026-01-14",130,111,null,null,"nike-dunk-high-prm-dark-russet",true,129],
+  ["Jordan 1 Retro Low OG SP Travis Scott Black Phantom (TD)","Travis Scott Black Phantom (TD)","10C","2026-01-05",200,173,null,null,"air-jordan-1-retro-low-og-sp-travis-scott-black-phantom",true,81],
+  ["Nike Zoom Cortez SP sacai White University Red Blue","sacai White University Red Blue","12","2025-12-23",149,128,null,null,"nike-zoom-cortez-sp-sacai-white-university-red-blue",true,140],
+  ["Nike Dunk Low SP Undefeated Canteen","Undefeated Canteen Dunk vs. AF1","12","2025-12-16",150,129,null,null,"nike-dunk-low-sp-undefeated-canteen-dunk-vs-af1-pack",true,140],
+  ["NikeCraft General Purpose Tom Sachs Field Brown","Tom Sachs Field Brown","13.5W","2025-12-03",115,97,null,null,"nikeraft-general-purpose-shoe-tom-sachs-field-brown",true,119],
+  ["Jordan 4 Retro Black Cat (2025)","Black Cat (2025)","12","2025-12-01",312,271,null,null,"air-jordan-4-retro-black-cat-2025",true,237],
+  ["Nike SB Dunk Low Rayssa Leal","Rayssa Leal","12","2025-11-29",200,172,null,null,"nike-sb-dunk-low-rayssa-leal",true,135],
+  ["Jordan 1 Retro Low OG Atmosphere Grey","Atmosphere Grey","12","2025-11-28",156,133,null,null,"air-jordan-1-retro-low-og-atmosphere-grey",true,140],
+  ["Jordan 1 Retro Low OG Atmosphere Grey","Atmosphere Grey","12","2025-11-24",155,132,null,null,"air-jordan-1-retro-low-og-atmosphere-grey",true,140],
+  ["Jordan 4 Retro Lightning (2021)","Lightning (2021)","12","2025-11-16",244,211,null,null,"air-jordan-4-retro-lightning-2021",true,237],
+  ["Jordan 4 Retro Military Black","Military Black","11.5","2025-11-07",345,300,null,null,"air-jordan-4-retro-military-black",true,226],
+  ["Nike Air Force 1 Low SP Undefeated Ballistic","Undefeated Ballistic Dunk vs. AF1","12","2025-10-05",152,130,null,null,"nike-air-force-1-low-sp-undefeated-ballistic-dunk-vs-af1",true,162],
+  ["Nike SB Dunk Low Mystic Red Rosewood","Mystic Red Rosewood","12","2025-09-10",115,97,null,null,"nike-sb-dunk-low-mystic-red-rosewood",true,119],
+  ["Nike Kobe 6 Protro Reverse Grinch (GS)","Reverse Grinch (GS)","7Y","2025-08-20",300,260,null,null,"nike-kobe-6-protro-reverse-grinch-gs",true,140],
+  ["Jordan 4 Retro Red Cement","Red Cement","12","2025-08-14",225,194,null,null,"air-jordan-4-retro-red-cement",true,226],
+  ["Jordan 4 Retro SE Craft Medium Olive","Craft Medium Olive","12","2025-08-15",220,190,null,null,"air-jordan-4-retro-se-craft-medium-olive",true,226],
+  ["Nike Air Max 1 '86 OG Golf NRG Play to Live","Play to Live","12","2025-05-21",300,260,null,null,"nike-air-max-1-86-og-golf-nrg-play-to-live",true,172],
+  ["Jordan 4 Retro Midnight Navy","Midnight Navy","12","2025-05-18",250,216,null,null,"air-jordan-4-retro-midnight-navy",true,226],
+  ["Jordan 5 Retro Jade Horizon","Jade Horizon","12","2025-04-16",190,163,null,null,"air-jordan-5-retro-jade-horizon",true,205],
+  ["Jordan 1 Retro High Pollen","Pollen","12","2025-01-07",150,128,null,null,"air-jordan-1-high-pollen",true,183],
+  ["Jordan 1 Retro High OG Patent Bred","Patent Bred","13","2024-10-12",260,225,null,null,"air-jordan-1-high-og-patent-bred",true,194],
+  ["Jordan 4 Retro Midnight Navy","Midnight Navy","12","2024-08-17",300,260,null,null,"air-jordan-4-retro-midnight-navy",true,226],
+  ["Jordan 4 Retro Midnight Navy","Midnight Navy","12","2024-08-09",299,259,null,null,"air-jordan-4-retro-midnight-navy",true,226],
+  ["Jordan 1 Retro High OG SP Union LA Bephies","Union LA Bephies Beauty Supply Summer of '96","10","2024-08-03",150,128,null,null,"air-jordan-1-retro-high-og-sp-union-la-bephies-beauty-supply-summer-of-96",true,194],
+  ["Jordan 4 Retro Thunder (2023)","Thunder (2023)","12","2024-07-29",290,251,null,null,"air-jordan-4-retro-thunder-2023",true,226],
+  ["Jordan 1 Mid Mixed Textures Yellow","Mixed Textures Yellow","12","2024-06-14",168,144,null,null,"air-jordan-1-mid-mixed-textures-yellow",true,124],
+  ["Jordan 1 Mid Paris White","Paris White","12","2024-04-20",127,108,null,null,"air-jordan-1-mid-paris-white",true,124],
+  ["Nike Dunk Low EMB NBA 75th Anniversary Chicago","NBA 75th Anniversary Chicago","12.5","2024-03-27",150,133,null,null,"nike-dunk-low-emb-nba-75th-anniversary-chicago",true,119],
+  ["Jordan 1 Retro High OG Heritage","Heritage","12","2024-03-28",120,106,null,null,"air-jordan-1-high-og-heritage",true,183],
+  ["Jordan 1 Retro High OG Stealth","Stealth","12","2024-03-07",130,115,null,null,"air-jordan-1-high-og-stealth",true,183],
+  ["New Balance 550 Burgundy Cyan","Burgundy Cyan","12","2024-03-06",86,75,null,null,"new-balance-550-burgundy-cyan",true,119],
+  ["Jordan 3 Retro Palomino","Palomino","12","2024-02-14",238,207,null,null,"air-jordan-3-retro-palomino",true,226],
+  ["Jordan 2 Retro OG Chicago (2022)","Chicago (2022)","12","2024-02-06",221,192,null,null,"air-jordan-2-retro-og-chicago-2022",true,215],
+  ["Jordan 6 Retro UNC (2022) (TD)","UNC (2022) (TD)","9C","2024-01-11",63,52,null,null,"air-jordan-6-retro-unc-2022-td",true,70],
+  ["Jordan 5 Retro UNC University Blue","UNC University Blue","12","2024-01-11",273,238,null,null,"air-jordan-5-retro-unc-university-blue",true,242],
+  ["New Balance 1906D Protection Pack Harbor Grey","Protection Pack Harbor Grey","12","2023-12-24",211,183,null,null,"new-balance-1906d-protection-pack-harbor-grey",true,162],
+  ["adidas Yeezy Boost 350 V2 Mono Mist","Mono Mist","11.5","2023-12-17",208,180,null,null,"adidas-yeezy-boost-350-v2-mono-mist",true,248],
+  ["Jordan 6 Retro UNC White","UNC White","12","2023-12-14",217,188,null,null,"air-jordan-6-retro-unc-white",true,215],
+  ["Jordan 6 Retro Georgetown (2022)","Georgetown (2022)","12","2023-12-14",223,193,null,null,"air-jordan-6-retro-georgetown-2022",true,215],
+  ["Jordan 5 Retro Shattered Backboard","Shattered Backboard","12","2023-12-07",192,166,null,null,"air-jordan-5-retro-shattered-backboard",true,226],
+  ["Jordan 3 Retro Cardinal Red","Cardinal Red","12","2023-12-07",230,200,null,null,"air-jordan-3-retro-cardinal-red",true,226],
+  ["Jordan 12 Golf Metallic Gold","Metallic Gold","12.5","2023-12-03",328,286,null,null,"air-jordan-12-golf-metallic-gold",true,269],
+  ["Jordan 11 Retro DMP Gratitude (2023) (PS)","DMP Gratitude (2023) (PS)","12C","2023-12-02",146,138,null,null,"air-jordan-11-retro-dmp-gratitude-2023-ps",true,108],
+  ["New Balance 574 SNS Nature","SNS Nature","12","2023-11-29",178,154,null,null,"new-balance-574-sns-nature",true,140],
+  ["Jordan 13 Retro Gym Red Flint Grey","Gym Red Flint Grey","12","2023-11-24",208,180,null,null,"air-jordan-13-retro-gym-red-flint-grey",true,215],
+  ["Jordan 1 Retro High OG Prototype","Prototype","12","2023-11-24",169,146,null,null,"air-jordan-1-high-og-prototype",true,183],
+  ["adidas Yeezy QNTM Sea Teal","Sea Teal","12","2023-11-09",139,119,null,null,"adidas-yeezy-qntm-sea-teal",true,172],
+  ["Jordan 6 Retro Midnight Navy (2022)","Midnight Navy (2022)","12","2023-11-05",190,164,null,null,"air-jordan-6-retro-midnight-navy-2022",true,215],
+  ["Nike Air Force 1 Mid Off-White White","Off-White White","12","2023-11-02",138,118,null,null,"nike-air-force-1-mid-off-white-white",true,199],
+  ["Jordan 1 Retro High Shadow 2.0","Shadow 2.0","12.5","2023-10-27",252,219,null,null,"air-jordan-1-high-shadow-20",true,183],
+  ["adidas Yeezy 700 V3 Copper Fade","Copper Fade","12.5","2023-10-29",190,164,null,null,"adidas-yeezy-700-v3-copper-fade",true,215],
+  ["Nike Air Max 1 PRM Dirty Denim","Dirty Denim","12","2023-10-25",102,86,null,null,"nike-air-max-1-prm-dirty-denim",true,129],
+  ["Nike SB Dunk Low Pro Be True Xavier Schipani","Be True Xavier Schipani","10","2023-10-22",112,95,null,null,"nike-sb-dunk-low-pro-be-true-xavier-schipani",true,119],
+  ["Jordan 3 Retro Wizards","Wizards","12","2023-10-19",230,200,null,null,"air-jordan-3-retro-wizards",true,226],
+  ["Jordan 3 Retro Dark Iris","Dark Iris","12","2023-10-08",235,204,null,null,"air-jordan-3-retro-dark-iris",true,226],
+  ["Nike Dunk High Retro Cargo Khaki (2021)","Cargo Khaki (2021)","12","2023-08-29",111,94,null,null,"nike-dunk-high-retro-cargo-khaki-2021",true,119],
+  ["Jordan 5 Retro Low PSG (2022)","PSG (2022)","12","2023-08-24",234,202,null,null,"air-jordan-5-retro-low-psg-2022",true,215],
+  ["Jordan 3 Retro Cardinal Red","Cardinal Red","12","2023-08-27",234,202,null,null,"air-jordan-3-retro-cardinal-red",true,226],
+  ["Jordan 1 Retro High Element Gore-Tex Black Particle Grey","Gore-Tex Black Particle Grey","12","2023-08-25",223,192,null,null,"air-jordan-1-retro-high-element-gore-tex-black-particle-grey",true,194],
+  ["New Balance 9060 Bodega Age of Discovery","Bodega Age of Discovery","10.5","2023-08-22",199,171,null,null,"new-balance-9060-bodega-age-of-discovery",true,140],
+  ["Jordan 11 Retro Low 72-10","72-10","12","2023-08-21",209,180,null,null,"air-jordan-11-retro-low-72-10",true,199],
+  ["adidas Forum Buckle Low Bad Bunny Last Forum","Bad Bunny Last Forum","12","2023-08-19",189,162,null,null,"adidas-forum-buckle-low-bad-bunny-last-forum",true,194],
+  ["Jordan 1 Mid Reverse Bred (2021)","Reverse Bred (2021)","11","2023-08-21",98,82,null,null,"air-jordan-1-mid-reverse-bred-2021",true,119],
+  ["adidas Yeezy Slide Resin (2022/2024)","Resin (2022/2024)","13","2023-07-14",165,141,null,null,"adidas-yeezy-slide-resin",true,65],
+  ["Nike Air Max 1 '86 OG Golf NRG Big Bubble Always Fresh","Big Bubble Always Fresh","12.5","2023-06-14",222,191,null,null,"nike-air-max-1-86-og-golf-nrg-big-bubble-always-fresh",true,172],
+  ["adidas Yeezy Foam RNR MX Cinder","MX Cinder","13","2023-06-09",137,117,null,null,"adidas-yeezy-foam-rnr-mx-cinder",true,86],
+  ["New Balance 2002R Protection Pack Mirage Grey","Protection Pack Mirage Grey","12","2023-05-30",204,176,null,null,"new-balance-2002r-protection-pack-mirage-grey",true,162],
+  ["Jordan 12 Retro Playoffs (2022)","Playoffs (2022)","11","2023-05-28",225,194,null,null,"air-jordan-12-retro-playoffs-2022",true,199],
+  ["Jordan 1 Mid SE Elephant Print","Elephant Print","12","2023-05-20",200,172,null,null,"air-jordan-1-mid-se-elephant-print",true,124],
+  ["Jordan Centre Court White","White","12","2023-05-07",165,141,null,null,"jordan-centre-court-white",true,97],
+  ["adidas Yeezy Boost 700 MNVN Blue Tint","Blue Tint","11.5","2023-03-10",260,237,null,null,"adidas-yeezy-boost-700-mnvn-blue-tint",true,215],
+  ["adidas Yeezy Boost 700 V2 Vanta","Vanta","12.5","2023-03-04",324,281,null,null,"adidas-yeezy-boost-700-v2-vanta",true,323],
+  ["Jordan 1 Retro High OG Gorge Green","Gorge Green","12","2023-03-06",170,146,null,null,"air-jordan-1-high-og-gorge-green",true,194],
+];
+
+let currentFilter = 'all';
+let currentSort = 'gain';   // 'date' | 'paid' | 'market' | 'gain'
+let sortAsc = false;
+const imgCache = {};
+
+function imgUrl(slug) {
+  // StockX image CDN requires Title-Case slugs
+  const titleSlug = slug.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('-');
+  return CDN + titleSlug + "-Product.jpg";
+}
+
+function buildRow(d, idx) {
+  const [name, colorway, size, date, purchase, market, gain, pct, slug, isSoldRaw, msrp, isForSale, yourAsk, qty] = d;
+  const isSold = isSoldRaw === true;
+
+  // Sold row rendering
+  if (isSold) {
+    const msrp = d[10] || null;
+    const profit = msrp ? (d[5] - msrp) : null;
+    const profitCls = profit === null ? '' : profit >= 0 ? 'color:var(--green)' : 'color:var(--red)';
+    const profitStr = profit === null ? '—' : (profit >= 0 ? '+$' : '-$') + Math.abs(profit);
+    const div = document.createElement('div');
+    div.className = 'row';
+    div.dataset.idx = idx;
+    div.style.animationDelay = (idx % 20) * 15 + 'ms';
+    div.style.cursor = 'pointer';
+    div.onclick = () => window.open('https://stockx.com/' + slug, '_blank');
+    div.innerHTML = `
+      <div class="img-wrap" data-slug="${slug}">
+        <div class="spin"></div>
+        <img alt="${name}" onload="this.classList.add('loaded');this.previousElementSibling.style.display='none'" onerror="handleImgError(this)">
+      </div>
+      <div class="info">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div class="info-name">${name}</div>
+          <div style="font-size:10px;font-weight:700;background:rgba(0,232,122,0.12);color:var(--accent);padding:2px 6px;border-radius:4px;white-space:nowrap;flex-shrink:0;">Sz ${size}</div>
+          <div style="font-size:10px;font-weight:700;background:rgba(255,77,77,0.12);color:#ff4d4d;padding:2px 6px;border-radius:4px;white-space:nowrap;flex-shrink:0;">SOLD</div>
+        </div>
+        <div class="info-colorway">${colorway}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">${date}</div>
+      </div>
+      <div class="col hide">—</div>
+      <div class="col hide">${msrp ? '$'+msrp+' MSRP' : '—'}</div>
+      <div class="col" style="text-align:center;color:var(--muted);">1</div>
+      <div class="col" style="color:var(--muted);">$${purchase} sold</div>
+      <div class="gain g"><span class="gain-amt" style="${profitCls}">${profitStr} net</span><span class="gain-pct" style="background:rgba(0,232,122,0.1);color:var(--green)">$${d[5]} payout</span></div>
+    `;
+    return div;
+  }
+
+  const hasMarket = market !== null;
+  const hasPct = pct !== null;
+
+  let gainHtml = '<div class="gain n"><span class="gain-amt">—</span></div>';
+  if (hasPct) {
+    const cls = pct > 0 ? 'g' : pct < 0 ? 'r' : 'n';
+    const sign = pct > 0 ? '+' : '';
+    const amtStr = gain !== null ? (gain >= 0 ? '+$'+gain : '-$'+Math.abs(gain)) : '';
+    gainHtml = `<div class="gain ${cls}"><span class="gain-amt">${amtStr}</span><span class="gain-pct">${sign}${pct}%</span></div>`;
+  }
+
+  // Your Ask column (for sale items show ask price, others show market/lowest ask)
+  const yourAskHtml = isForSale && yourAsk
+    ? `<div class="col" style="color:#ffc800;font-weight:600;">$${yourAsk}</div>`
+    : `<div class="col dim">—</div>`;
+
+  // Market / Lowest Ask column
+  const lowestAskHtml = hasMarket
+    ? `<div class="col">$${market}</div>`
+    : `<div class="col dim">—</div>`;
+
+  const div = document.createElement('div');
+  div.className = 'row';
+  div.dataset.idx = idx;
+  div.style.animationDelay = (idx % 20) * 15 + 'ms';
+  div.style.cursor = 'pointer';
+  div.onclick = () => window.open('https://stockx.com/' + slug.toLowerCase(), '_blank');
+  div.title = 'Select size: ' + size + ' on StockX';
+  div.innerHTML = `
+    <div class="img-wrap" data-slug="${slug}">
+      <div class="spin"></div>
+      <img alt="${name}" onload="this.classList.add('loaded');this.previousElementSibling.style.display='none'" onerror="handleImgError(this)">
+    </div>
+    <div class="info">
+      <div style="display:flex;align-items:center;gap:6px;">
+        <div class="info-name">${name}</div>
+        <div style="font-size:10px;font-weight:700;background:rgba(0,232,122,0.12);color:var(--accent);padding:2px 6px;border-radius:4px;white-space:nowrap;flex-shrink:0;">${size.replace('U.S. Men\'s Size: ','Sz ').replace('Us W Women\'s Size: ','W Sz ').replace('U.S. Grade School Sizes: ','GS ').replace('Us W Unisex\'s Size: ','Unisex ')}</div>
+        ${isForSale ? `<div style="font-size:10px;font-weight:700;background:rgba(255,200,0,0.12);color:#ffc800;padding:2px 6px;border-radius:4px;white-space:nowrap;flex-shrink:0;">🏷️ ${yourAsk ? '$'+yourAsk+' ASK' : 'FOR SALE'}</div>` : ''}
+      </div>
+      <div class="info-colorway">${colorway}</div>
+    </div>
+    <div class="col" style="text-align:center;font-weight:600;${getQty(d) > 1 ? 'color:var(--accent)' : 'color:var(--muted)'};">${getQty(d)}</div>
+    <div class="col muted hide">${date}</div>
+    <div class="col hide">$${purchase}</div>
+    ${yourAskHtml}
+    ${lowestAskHtml}
+    ${gainHtml}
+  `;
+  return div;
+}
+
+function handleImgError(img) {
+  img.previousElementSibling.style.display = 'none';
+  img.parentElement.style.background = '#1a1a1a';
+  // Show sneaker emoji as fallback
+  img.parentElement.innerHTML = '<span style="font-size:22px">👟</span>';
+}
+
+// Intersection observer for lazy loading
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    const wrap = e.target;
+    const slug = wrap.dataset.slug;
+    const img = wrap.querySelector('img');
+    if (img && !img.src && slug) {
+      img.src = imgUrl(slug);
+    }
+    observer.unobserve(wrap);
+  });
+}, { rootMargin: '300px' });
+
+function getQty(d) {
+  if (d[9] === true) return 1;   // sold rows — no qty
+  if (d[11] === true) return 1;  // forsale rows — yourAsk is last field, not qty
+  const last = d[d.length - 1];
+  if (typeof last === 'number' && last >= 1 && last <= 9) return last;
+  return 1;
+}
+
+function totalInvestment() {
+  let portfolio = 0;
+  let sold = 0;
+  data.forEach(d => {
+    const isSold = d[9] === true;
+    const paid = d[4] || 0;
+    if (isSold) {
+      sold += (d[10] || 0); // sold rows: d[10] is MSRP paid
+    } else {
+      portfolio += paid * getQty(d); // portfolio rows: paid * qty
+    }
+  });
+  return portfolio + sold;
+}
+
+function fmt$(n) {
+  return '$' + Math.round(n).toLocaleString();
+}
+
+function totalPairs() {
+  return data.reduce((sum, d) => {
+    if (d[9] === true) return sum; // skip sold
+    return sum + getQty(d);
+  }, 0);
+}
+
+function totalMarketValue() {
+  return data.reduce((sum, d) => {
+    if (d[9] === true) return sum; // skip sold
+    const isForSale = d[11] === true;
+    const qty = getQty(d);
+    if (isForSale) {
+      return sum + (d[12] || d[5] || 0); // yourAsk or lowest ask
+    }
+    return sum + ((d[5] || 0) * qty);
+  }, 0);
+}
+
+function totalSoldRevenue() {
+  return data.reduce((sum, d) => {
+    if (d[9] !== true) return sum;
+    return sum + (d[5] || 0); // payout
+  }, 0);
+}
+
+function updateStats() {
+  const inv = totalInvestment();
+  const market = totalMarketValue();
+  const sold = totalSoldRevenue();
+  const gain = market + sold - inv;
+  const pct = inv ? Math.round(gain / inv * 100) : 0;
+  const gainCls = gain >= 0 ? 'g' : 'r';
+
+  document.querySelectorAll('.stat-invested').forEach(el => el.textContent = fmt$(inv));
+  document.querySelectorAll('.stat-market').forEach(el => el.textContent = fmt$(market));
+  document.querySelectorAll('.stat-sold').forEach(el => el.textContent = fmt$(sold));
+  document.querySelectorAll('.stat-gain').forEach(el => {
+    el.textContent = (gain >= 0 ? '+' : '') + fmt$(gain);
+    el.className = el.className.replace(/\bg\b|\br\b/g, '').trim() + ' ' + gainCls;
+  });
+  document.querySelectorAll('.stat-return').forEach(el => {
+    el.textContent = (pct >= 0 ? '+' : '') + pct + '%';
+    el.className = el.className.replace(/\bg\b|\br\b/g, '').trim() + ' ' + gainCls;
+  });
+}
+
+function render(indices) {
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+
+  // Count pairs in current view (respecting qty)
+  const viewPairs = indices.reduce((sum, i) => sum + getQty(data[i]), 0);
+  document.getElementById('countLabel').textContent = viewPairs + ' pairs';
+
+  // Header/summary always shows full portfolio total (non-sold)
+  const total = totalPairs();
+  document.getElementById('sPairs').textContent = total;
+  document.getElementById('hPairs').textContent = total;
+
+  // Update all stats dynamically
+  updateStats();
+
+  indices.forEach((idx, i) => {
+    const row = buildRow(data[idx], i);
+    list.appendChild(row);
+    const wrap = row.querySelector('.img-wrap');
+    if (wrap) observer.observe(wrap);
+  });
+}
+
+function filter() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const indices = data.map((_,i)=>i).filter(i => {
+    const [name, colorway,,,, market,, pct,, isSoldRaw,, isForSale] = data[i];
+    const isSold = isSoldRaw === true;
+    const matchQ = !q || (name+' '+colorway).toLowerCase().includes(q);
+    let matchF = true;
+    if (currentFilter === 'all') matchF = !isSold;
+    if (currentFilter === 'gains') matchF = pct !== null && pct > 0 && !isSold && !isForSale;
+    if (currentFilter === 'losses') matchF = pct !== null && pct < 0 && !isSold && !isForSale;
+    if (currentFilter === 'forsale') matchF = !!isForSale;
+    if (currentFilter === 'sold') matchF = isSold;
+    return matchQ && matchF;
+  });
+  render(applySort(indices));
+}
+
+function sortBy(col) {
+  if (currentSort === col) {
+    sortAsc = !sortAsc;
+  } else {
+    currentSort = col;
+    sortAsc = true;
+  }
+  // Update arrow indicators
+  ['date','paid','market','gain','qty'].forEach(c => {
+    const el = document.getElementById('arr-' + c);
+    const th = el.parentElement;
+    if (c === currentSort) {
+      el.textContent = sortAsc ? '▲' : '▼';
+      th.classList.add('active');
+    } else {
+      el.textContent = '';
+      th.classList.remove('active');
+    }
+  });
+  filter();
+}
+
+function applySort(indices) {
+  if (!currentSort) return indices;
+  return [...indices].sort((a, b) => {
+    let va, vb;
+    if (currentSort === 'date') {
+      va = data[a][3] || '';
+      vb = data[b][3] || '';
+      return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+    }
+    if (currentSort === 'paid') {
+      va = data[a][4] ?? -Infinity;
+      vb = data[b][4] ?? -Infinity;
+    }
+    if (currentSort === 'market') {
+      va = data[a][5] ?? -Infinity;
+      vb = data[b][5] ?? -Infinity;
+    }
+    if (currentSort === 'gain') {
+      va = data[a][6] ?? -Infinity;
+      vb = data[b][6] ?? -Infinity;
+    }
+    if (currentSort === 'qty') {
+      va = getQty(data[a]);
+      vb = getQty(data[b]);
+    }
+    return sortAsc ? va - vb : vb - va;
+  });
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  filter();
+}
+// Set initial sort arrow for gain descending
+document.getElementById('arr-gain').textContent = '▼';
+document.getElementById('arr-gain').parentElement.classList.add('active');
+filter();
+
+// ── SneakerMarket Price Refresh ──────────────────────────────────────────
+
+async function smSearch(name, colorway) {
+  const q = encodeURIComponent(name + ' ' + colorway);
+  try {
+    const res = await fetch(`https://sneakermarket.app/api/catalog/search?q=${q}&limit=3`);
+    if (!res.ok) { console.warn('HTTP error', res.status, 'for', name, colorway); return null; }
+    const json = await res.json();
+    console.log('Search result for', name, colorway, ':', JSON.stringify(json).slice(0, 200));
+    if (!json.items || !json.items.length) return null;
+    return json.items[0].bestPrice?.amount || null;
+  } catch(e) { return null; }
+}
+
+async function refreshPrices() {
+  const btn = document.getElementById('refreshBtn');
+  const status = document.getElementById('refreshStatus');
+  btn.disabled = true;
+  btn.textContent = '⟳ Refreshing...';
+  btn.style.color = '#ffc800';
+  status.style.display = 'block';
+  status.textContent = 'Fetching live prices from SneakerMarket...';
+
+  // Only update held (non-sold) portfolio pairs, skip for-sale rows
+  const toUpdate = data.map((d, i) => ({ i, d })).filter(({ d }) => {
+    const isSold = d[9] === true;
+    const isForSale = d[11] === true;
+    return !isSold && !isForSale && d[5] !== null;
+  });
+
+  let updated = 0, failed = 0;
+  for (let idx = 0; idx < toUpdate.length; idx++) {
+    const { i, d } = toUpdate[idx];
+    status.textContent = `Fetching ${idx + 1} / ${toUpdate.length}: ${d[0]} ${d[1]}...`;
+    const price = await smSearch(d[0], d[1]);
+    if (price) {
+      const paid = d[4] || 0;
+      const qty = getQty(d);
+      const gain = Math.round(price - paid);
+      const pct = paid ? Math.round(gain / paid * 100) : 0;
+      data[i][5] = price;
+      data[i][6] = gain;
+      data[i][7] = pct;
+      updated++;
+    } else {
+      failed++;
+    }
+    // Small delay to avoid rate limiting
+    await new Promise(r => setTimeout(r, 300));
+  }
+
+  // Update last-refreshed banner
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const banner = document.querySelector('.refresh-banner-date');
+  if (banner) banner.textContent = dateStr;
+
+  status.textContent = `✓ Updated ${updated} prices · ${failed} not found · ${new Date().toLocaleTimeString()}`;
+  status.style.color = '#00e87a';
+  btn.disabled = false;
+  btn.textContent = '⟳ Refresh Prices';
+  btn.style.color = '#aaa';
+  filter();
+}
+</script>
+</body>
+</html>
